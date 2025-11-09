@@ -135,6 +135,47 @@
             transform: translateY(-2px);
         }
 
+        .access-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            text-align: left;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.875rem;
+        }
+        
+        .form-input {
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--border-light);
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-blue);
+            box-shadow: 0 0 0 3px rgba(79, 127, 255, 0.1);
+        }
+        
+        .form-help {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            font-style: italic;
+        }
+        
         .access-info {
             background: var(--light-blue);
             border-radius: 8px;
@@ -143,6 +184,31 @@
             font-size: 0.875rem;
             color: var(--text-light);
             line-height: 1.5;
+        }
+        
+        .error-message {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            display: none;
+        }
+        
+        .success-message {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            display: none;
+        }
+        
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
         }
 
         .info-icon {
@@ -163,6 +229,11 @@
                 font-size: 1rem;
                 padding: 0.875rem 1.5rem;
             }
+            
+            .form-input {
+                font-size: 0.875rem;
+                padding: 0.75rem;
+            }
         }
     </style>
 </head>
@@ -171,45 +242,163 @@
         <div class="access-header">
             <div class="access-icon">🏥</div>
             <h1 class="access-title">ICU Dashboard Access</h1>
-            <p class="access-subtitle">Choose how you want to access the ICU monitoring dashboard</p>
+            <p class="access-subtitle">Enter your hospital passkey and staff ID to access the monitoring dashboard</p>
         </div>
 
+        <form id="icuAuthForm" class="access-form">
+            <div class="form-group">
+                <label for="hospitalId">Hospital ID</label>
+                <input type="text" id="hospitalId" name="hospitalId" required 
+                       placeholder="Enter hospital ID (e.g., H001)" 
+                       class="form-input">
+                <small class="form-help">Your registered hospital identification code</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="hospitalPasskey">Hospital Passkey</label>
+                <input type="text" id="hospitalPasskey" name="hospitalPasskey" required 
+                       placeholder="Enter hospital passkey (e.g., H001123)" 
+                       class="form-input">
+                <small class="form-help">This passkey was provided during hospital registration</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="hospitalLicense">Hospital License Number</label>
+                <input type="text" id="hospitalLicense" name="hospitalLicense" required 
+                       placeholder="Enter hospital license number" 
+                       class="form-input">
+                <small class="form-help">Your hospital's official license number</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="nurseId">Nurse/Staff ID</label>
+                <input type="text" id="nurseId" name="nurseId" required 
+                       placeholder="Enter your staff ID" 
+                       class="form-input">
+                <small class="form-help">Your registered staff/employee ID</small>
+            </div>
+            
+            <div class="form-group">
+                <label for="roomNumber">Room Number</label>
+                <input type="text" id="roomNumber" name="roomNumber" required 
+                       placeholder="Enter room number (e.g., 101, 102)" 
+                       class="form-input">
+                <small class="form-help">ICU room number you want to monitor</small>
+            </div>
+            
+            <button type="submit" class="access-btn btn-primary" id="loginBtn">
+                <span>🔐</span>
+                <span>Access ICU Dashboard</span>
+            </button>
+        </form>
+        
         <div class="access-options">
-            <a href="/icu_dashboard" class="access-btn btn-primary">
-                <span>📊</span>
-                <span>Open ICU Dashboard</span>
-            </a>
-            
-            <a href="/icu_dashboard" class="access-btn btn-secondary" target="_blank">
-                <span>🖥️</span>
-                <span>Open in New Window</span>
-            </a>
-            
             <a href="/" class="access-btn btn-secondary">
                 <span>🏠</span>
                 <span>Back to Home</span>
             </a>
         </div>
 
+        <div id="errorMessage" class="error-message"></div>
+        <div id="successMessage" class="success-message"></div>
+        
         <div class="access-info">
             <span class="info-icon">ℹ️</span>
-            <strong>Note:</strong> The ICU Dashboard displays real-time patient requests and alerts. 
-            Keep this window open on a dedicated monitor for continuous monitoring.
+            <strong>Security Notice:</strong> Access to the ICU Dashboard requires your hospital ID, passkey, license number, and your registered staff ID. 
+            This multi-layer authentication ensures that only authorized personnel from verified hospitals can view patient data.
         </div>
     </div>
 
     <script>
-        // Auto-refresh dashboard link every 30 seconds to ensure connectivity
-        setInterval(() => {
-            fetch('/api/get_patients')
-                .then(response => response.json())
-                .then(data => {
-                    console.log('Dashboard connectivity check:', data);
-                })
-                .catch(error => {
-                    console.error('Dashboard connectivity issue:', error);
+        document.getElementById('icuAuthForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const hospitalId = document.getElementById('hospitalId').value.trim();
+            const hospitalPasskey = document.getElementById('hospitalPasskey').value.trim();
+            const hospitalLicense = document.getElementById('hospitalLicense').value.trim();
+            const nurseId = document.getElementById('nurseId').value.trim();
+            const roomNumber = document.getElementById('roomNumber').value.trim();
+            const loginBtn = document.getElementById('loginBtn');
+            const errorDiv = document.getElementById('errorMessage');
+            const successDiv = document.getElementById('successMessage');
+            
+            // Clear previous messages
+            errorDiv.style.display = 'none';
+            successDiv.style.display = 'none';
+            
+            // Validate inputs
+            if (!hospitalId || !hospitalPasskey || !hospitalLicense || !nurseId || !roomNumber) {
+                showError('Please fill in all required fields');
+                return;
+            }
+            
+            // Show loading state
+            loginBtn.classList.add('loading');
+            loginBtn.innerHTML = '<span>🔄</span><span>Authenticating...</span>';
+            
+            try {
+                const response = await fetch('/api/icu/authenticate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        hospitalId: hospitalId,
+                        hospitalPasskey: hospitalPasskey,
+                        licenseNumber: hospitalLicense,
+                        nurseId: nurseId,
+                        roomNumber: roomNumber
+                    })
                 });
-        }, 30000);
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    showSuccess(`Welcome ${data.nurseName} from ${data.hospitalName}! Redirecting to dashboard...`);
+                    
+                    // Redirect to dashboard after short delay
+                    setTimeout(() => {
+                        window.location.href = '/icu_dashboard';
+                    }, 1500);
+                } else {
+                    showError(data.message || 'Authentication failed');
+                }
+                
+            } catch (error) {
+                console.error('Authentication error:', error);
+                showError('Network error. Please check your connection and try again.');
+            } finally {
+                // Reset button state
+                loginBtn.classList.remove('loading');
+                loginBtn.innerHTML = '<span>🔐</span><span>Access ICU Dashboard</span>';
+            }
+        });
+        
+        function showError(message) {
+            const errorDiv = document.getElementById('errorMessage');
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+        
+        function showSuccess(message) {
+            const successDiv = document.getElementById('successMessage');
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+        }
+        
+        // Check if user is already authenticated
+        fetch('/api/icu/session')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // User already has valid session, redirect to dashboard
+                    window.location.href = '/icu_dashboard';
+                }
+            })
+            .catch(error => {
+                // No valid session, stay on login page
+                console.log('No active session');
+            });
     </script>
 </body>
 </html>

@@ -86,6 +86,33 @@
             display: flex;
             align-items: center;
             gap: 2rem;
+            flex-wrap: wrap;
+        }
+        
+        .session-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.5rem 1rem;
+            background: rgba(79, 127, 255, 0.1);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+        
+        .logout-btn {
+            background: var(--danger-red);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .logout-btn:hover {
+            background: #dc2626;
+            transform: translateY(-1px);
         }
 
         .status-item {
@@ -645,6 +672,12 @@
                 flex-direction: column;
                 padding: 1rem 1.5rem;
             }
+            
+            .session-info {
+                flex-direction: column;
+                gap: 0.5rem;
+                text-align: center;
+            }
 
             .patient-actions {
                 flex-direction: column;
@@ -676,6 +709,14 @@
                     <span>🕐</span>
                     <span id="currentTime"></span>
                 </div>
+                <div class="session-info" id="sessionInfo" style="display: none;">
+                    <span>🏥</span>
+                    <span id="hospitalName">Loading...</span>
+                    <span>|</span>
+                    <span>👩‍⚕️</span>
+                    <span id="nurseName">Loading...</span>
+                    <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+                </div>
             </div>
         </div>
     </header>
@@ -684,6 +725,9 @@
         <div class="dashboard-header">
             <h1 class="dashboard-title">ICU Patient Monitoring</h1>
             <p class="dashboard-subtitle">Real-time monitoring and alert system for patient care</p>
+            <div id="hospitalFilter" style="margin-top: 1rem; padding: 0.75rem; background: #e0f2fe; border-radius: 8px; font-size: 0.875rem; color: #0277bd; display: none;">
+                <strong>🏥 Hospital Filter Active:</strong> Showing patients from <span id="filterHospitalName">your hospital</span> only
+            </div>
             <div style="margin-top: 1rem;">
                 <button class="btn btn-secondary" onclick="window.open('/test/patients', '_blank')" style="margin-right: 1rem;">📋 Check Patients</button>
                 <button class="btn btn-secondary" onclick="testModal()">🧪 Test Modal</button>
@@ -779,20 +823,25 @@
             }
 
             grid.innerHTML = patients.map(patient => {
-                const patientId = patient.patient_id || patient.id;
+                const patientId = patient.patientId || patient.patient_id;
+                const patientName = patient.fullName || patient.full_name || 'Unknown Patient';
+                const bedNumber = patient.bedNumber || patient.bed_number || 'N/A';
+                const roomNumber = patient.roomNumber || patient.room_number || 'N/A';
+                const condition = patient.primaryCondition || patient.primary_condition || 'N/A';
+                
                 return `
                 <div class="patient-card" id="patient-${patientId}" onclick="viewPatientDetails('${patientId}')">
                     <div class="patient-header">
                         <div class="patient-info">
-                            <div class="patient-id">Patient ID: ${patientId} • Bed: ${patient.bed_number || 'N/A'}</div>
-                            <div class="patient-name">${patient.full_name || patient.name}</div>
+                            <div class="patient-id">Patient ID: ${patientId} • Room: ${roomNumber} • Bed: ${bedNumber}</div>
+                            <div class="patient-name">${patientName}</div>
                             <div class="patient-status status-monitoring">
                                 <span>🟡</span>
                                 Monitoring
                             </div>
                         </div>
                     </div>
-                    <div class="last-activity">Last activity: ${patient.lastActivity || 'No recent activity'}</div>
+                    <div class="last-activity">Condition: ${condition}</div>
                     <div class="patient-actions" onclick="event.stopPropagation()">
                         <button class="action-btn btn-view" onclick="viewPatientDetails('${patientId}')">
                             👁️ View Details
@@ -1130,12 +1179,51 @@
                 });
         }
 
+        function loadSessionInfo() {
+            fetch('/api/icu/session')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        document.getElementById('hospitalName').textContent = data.session.hospitalName;
+                        document.getElementById('nurseName').textContent = data.session.nurseName;
+                        document.getElementById('sessionInfo').style.display = 'flex';
+                    } else {
+                        // No valid session, redirect to login
+                        window.location.href = '/icu_access';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading session info:', error);
+                    // Redirect to login on error
+                    window.location.href = '/icu_access';
+                });
+        }
+        
+        function logout() {
+            if (confirm('Are you sure you want to logout from the ICU Dashboard?')) {
+                fetch('/api/icu/logout', {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    window.location.href = '/icu_access';
+                })
+                .catch(error => {
+                    console.error('Logout error:', error);
+                    // Force redirect even on error
+                    window.location.href = '/icu_access';
+                });
+            }
+        }
+        
         function init() {
+            loadSessionInfo();
             loadPatients();
             updateTime();
             setInterval(updateTime, 1000);
             setInterval(loadPatients, 30000); // Reload patients every 30 seconds
             setInterval(pollForRequests, 2000); // Poll for requests every 2 seconds
+            setInterval(loadSessionInfo, 300000); // Refresh session info every 5 minutes
         }
 
         // Close notification when clicking outside

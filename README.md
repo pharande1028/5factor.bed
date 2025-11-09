@@ -1,186 +1,237 @@
-# BedsideBot - Multi-Assistant Healthcare System
+# 🏥 BedsideBot - Advanced Healthcare Management System
 
-BedsideBot is an advanced patient care system that uses multiple recognition technologies including hand sign detection, voice recognition, emotion detection, and eye gaze tracking to help bedridden and physically disabled patients communicate their needs effectively.
+BedsideBot is a comprehensive healthcare management platform designed to enhance patient care through real-time monitoring, intelligent communication, and secure data management. The system provides seamless integration between hospitals, medical staff, patients, and caregivers.
 
-## Features
+## 🚀 Features
 
-### Recognition Systems
-- **Hand Sign Detection**: Use finger gestures (1-5 fingers) to select patient needs
-- **Voice Recognition**: Natural speech processing for voice commands
-- **Emotion Detection**: Facial emotion analysis for patient monitoring
-- **Eye Gaze Tracking**: Eye movement tracking for interface control
+### 🏥 Hospital Management
+- **Multi-Hospital Support**: Register and manage multiple healthcare facilities
+- **Secure Authentication**: 5-factor authentication system for ICU access
+- **Hospital Dashboard**: Comprehensive overview of hospital operations
+- **License Verification**: Automated hospital license validation
 
-### Patient Communication Options
-1. **Call Nurse** - Request nursing assistance
-2. **Water** - Request water or hydration
-3. **Food** - Request food or meals
-4. **Bathroom** - Request bathroom assistance
-5. **Emergency** - Emergency alert system
+### 👩‍⚕️ Staff Management
+- **Staff Registration**: Complete staff onboarding with role-based access
+- **ICU Dashboard**: Real-time patient monitoring interface
+- **Room-Based Access**: Secure, room-specific patient data access
+- **Email Notifications**: Automated credential delivery system
 
-### Multi-Page Registration System
-- **Landing Page**: Introduction and system overview
-- **Hospital Registration**: Register healthcare facility
-- **Staff Registration**: Register medical staff and nurses
-- **Patient Registration**: Register patients with communication preferences
-- **Caregiver Registration**: Register family members and caregivers
-- **Module Selection**: Choose active recognition modules
-- **Patient Interface**: Real-time monitoring and communication
+### 🏥 Patient Care
+- **Patient Registration**: Comprehensive patient data management
+- **Real-Time Monitoring**: Live patient status tracking
+- **Communication Interface**: Multi-modal patient communication (voice, gestures, buttons)
+- **Medical Records**: Secure patient history and condition tracking
 
-## Installation
+### 👨‍👩‍👧‍👦 Caregiver Integration
+- **Family Notifications**: Instant alerts to patient families
+- **Communication Preferences**: Customizable contact methods
+- **Emergency Alerts**: Critical situation notifications
 
-### Prerequisites
-- Python 3.8 or higher
-- Webcam/Camera for video processing
-- Microphone for voice recognition (optional)
+### 📊 Analytics & Reporting
+- **Patient Analytics**: Comprehensive care statistics
+- **Request Patterns**: Patient need analysis
+- **Performance Metrics**: Hospital efficiency tracking
+- **Printable Reports**: Detailed patient and hospital reports
 
-### Setup Instructions
+## 🛠️ Technology Stack
 
-1. **Clone or Download the Project**
+- **Backend**: Python Flask
+- **Database**: SQLAlchemy with SQLite/PostgreSQL
+- **Frontend**: HTML5, CSS3, JavaScript
+- **Email Service**: SMTP/Mailjet integration
+- **Security**: Session-based authentication with cookies
+- **API**: RESTful API design
+
+## 📋 Prerequisites
+
+- Python 3.8+
+- pip (Python package manager)
+- Git
+
+## 🔧 Installation
+
+1. **Clone the repository**
    ```bash
-   cd BedsideBot_Integrated
+   git clone https://github.com/pharande1028/deploy2.bedsidebot.git
+   cd deploy2.bedsidebot
    ```
 
-2. **Create Virtual Environment**
-   ```bash
-   python -m venv venv
-   
-   # On Windows
-   venv\Scripts\activate
-   
-   # On macOS/Linux
-   source venv/bin/activate
-   ```
-
-3. **Install Dependencies**
+2. **Install dependencies**
    ```bash
    pip install -r requirements.txt
    ```
 
-4. **Environment Configuration**
-   - Copy `.env.example` to `.env`
-   - Configure your email and SMS settings in `.env`:
-   ```
-   EMAIL_SENDER=your_email@gmail.com
-   EMAIL_PASSWORD=your_app_password
-   CAREGIVER_EMAIL=caregiver@hospital.com
-   
-   TWILIO_ACCOUNT_SID=your_twilio_account_sid
-   TWILIO_AUTH_TOKEN=your_twilio_auth_token
-   TWILIO_PHONE=+1234567890
-   CAREGIVER_PHONE=+0987654321
+3. **Set up environment variables**
+   Create a `.env` file in the root directory:
+   ```env
+   SECRET_KEY=your-secret-key-here
+   DATABASE_URL=sqlite:///bedsidebot.db
+   EMAIL_SERVICE=smtp
+   SMTP_SERVER=smtp.gmail.com
+   SMTP_PORT=587
+   EMAIL_USER=your-email@gmail.com
+   EMAIL_PASSWORD=your-app-password
    ```
 
-5. **Run the Application**
+4. **Initialize the database**
+   ```bash
+   python -c "from app import app; from database import init_database; init_database(app)"
+   ```
+
+5. **Run the application**
    ```bash
    python app.py
    ```
 
-6. **Access the System**
-   - Open your web browser
-   - Navigate to `http://localhost:5000`
-   - Start with the landing page and follow the registration process
+6. **Access the application**
+   Open your browser and navigate to `http://localhost:8080`
 
-## Usage Flow
+## 🏗️ Project Structure
 
-### 1. Registration Process
-1. **Landing Page** (`/`) - System overview and introduction
-2. **Hospital Registration** (`/hospital`) - Register your healthcare facility
-3. **Staff Registration** (`/staff`) - Add medical staff and nurses
-4. **Patient Registration** (`/patient`) - Register patients with their communication needs
-5. **Caregiver Registration** (`/caregiver`) - Add family members and caregivers
-6. **Module Selection** (`/modules`) - Choose which recognition systems to activate
+```
+BedsideBot/
+├── app.py                 # Main Flask application
+├── database.py           # Database models and configuration
+├── email_service.py      # Email notification service
+├── analytics_routes.py   # Analytics and reporting routes
+├── instant_notifications.py # Real-time notification system
+├── templates/            # HTML templates
+│   ├── landing.html
+│   ├── hospital.html
+│   ├── staff.html
+│   ├── patient.html
+│   ├── icu_dashboard.html
+│   └── ...
+├── static/              # CSS, JS, and image files
+├── requirements.txt     # Python dependencies
+├── .env                # Environment variables
+└── README.md           # This file
+```
 
-### 2. Patient Monitoring
-1. **Patient Interface** (`/interface`) - Real-time monitoring system
-2. Enter patient name and bed number
-3. Select active recognition features
-4. Start monitoring with live video feed
-5. Monitor patient requests and actions
-6. Receive real-time notifications
+## 🚀 Quick Start Guide
 
-### 3. Recognition Systems
-- **Hand Gestures**: Hold up 1-5 fingers to select options
-- **Voice Commands**: Say "water", "food", "nurse", "bathroom", or "emergency"
-- **Emotion Detection**: Automatic detection of patient emotions
-- **Eye Gaze**: Look left, right, or center to select options
+### 1. Hospital Registration
+1. Navigate to `/hospital`
+2. Fill in hospital details including license number
+3. Receive hospital passkey via email
+4. Use credentials for staff registration
 
-## API Endpoints
+### 2. Staff Registration
+1. Go to `/staff`
+2. Register medical staff with employee details
+3. Staff receives basic registration confirmation
+4. Complete authentication sent after patient registration
 
-### Registration APIs
-- `POST /api/register/hospital` - Register hospital
-- `POST /api/register/staff` - Register staff member
-- `POST /api/register/patient` - Register patient
-- `POST /api/register/caregiver` - Register caregiver
+### 3. Patient Registration
+1. Access `/patient`
+2. Register patients with room and bed assignments
+3. Staff automatically receives 5-factor authentication
+4. Patients appear in ICU dashboard
 
-### Monitoring APIs
-- `GET /video_feed` - Live video stream
-- `POST /start_monitoring` - Start patient monitoring
-- `GET /get_selected_button` - Get current patient selection
-- `POST /set_button` - Set patient selection
-- `POST /listen_voice` - Voice recognition endpoint
-- `POST /stop_monitoring` - Stop monitoring
+### 4. ICU Dashboard Access
+1. Navigate to `/icu_access`
+2. Enter all 5 authentication factors:
+   - Hospital ID
+   - Hospital Passkey
+   - License Number
+   - Staff ID
+   - Room Number
+3. Access room-specific patient monitoring
 
-## System Console
+## 🔐 Security Features
 
-The patient interface includes a real-time console panel that displays:
-- System initialization status
-- Module loading information
-- Patient registration events
-- Recognition system activities
-- Error messages and warnings
-- Monitoring status updates
+- **5-Factor Authentication**: Multi-layer security for ICU access
+- **Room-Based Access Control**: Staff can only access authorized rooms
+- **Session Management**: Secure session handling with automatic expiration
+- **Data Encryption**: Secure data transmission and storage
+- **Input Validation**: Comprehensive data validation and sanitization
 
-## Notification System
+## 📧 Email Integration
 
-BedsideBot supports multiple notification methods:
-- **Email Notifications**: Sent to configured caregiver email
-- **SMS Notifications**: Sent via Twilio to caregiver phone
-- **Real-time Interface**: Live updates on the monitoring screen
+BedsideBot supports multiple email services:
 
-## Troubleshooting
+### SMTP Configuration
+```env
+EMAIL_SERVICE=smtp
+SMTP_SERVER=smtp.gmail.com
+SMTP_PORT=587
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASSWORD=your-app-password
+```
 
-### Common Issues
+### Mailjet Configuration
+```env
+EMAIL_SERVICE=mailjet
+MAILJET_API_KEY=your-api-key
+MAILJET_SECRET_KEY=your-secret-key
+MAILJET_FROM_EMAIL=noreply@bedsidebot.com
+MAILJET_FROM_NAME=BedsideBot Healthcare
+```
 
-1. **Camera Not Working**
-   - Ensure webcam is connected and not used by other applications
-   - Check camera permissions in your operating system
+## 🔄 API Endpoints
 
-2. **Voice Recognition Not Working**
-   - Ensure microphone is connected and working
-   - Check microphone permissions
-   - Verify SpeechRecognition library is properly installed
+### Hospital Management
+- `POST /api/register/hospital` - Register new hospital
+- `POST /api/hospital/login` - Hospital login
 
-3. **Email/SMS Not Sending**
-   - Verify email and Twilio credentials in `.env` file
-   - Check internet connection
-   - Ensure email app passwords are configured correctly
+### Staff Management
+- `POST /api/register/staff` - Register medical staff
+- `POST /api/icu/authenticate` - ICU dashboard login
+- `GET /api/icu/session` - Check active session
 
-4. **Module Import Errors**
-   - Ensure all dependencies are installed: `pip install -r requirements.txt`
-   - Try reinstalling specific packages that are failing
+### Patient Management
+- `POST /api/register/patient` - Register new patient
+- `GET /api/get_patients` - Get patient list (room-filtered)
+- `GET /api/patient/details/<id>` - Get patient details
+- `POST /api/remove_patient` - Remove patient from monitoring
 
-### Performance Optimization
+### Communication
+- `POST /set_button` - Patient request via button interface
+- `POST /voice_command` - Voice command processing
+- `GET /get_selected_button` - Get latest patient request
 
-- For better performance, ensure good lighting for camera-based recognition
-- Use a high-quality webcam for better hand gesture and emotion detection
-- Ensure stable internet connection for notifications
-- Close unnecessary applications to free up system resources
+## 🎯 Usage Examples
 
-## Security Considerations
+### Patient Communication Interface
+Patients can communicate needs through:
+- **Button Interface**: 5 predefined request buttons
+- **Voice Commands**: Natural language processing
+- **Gesture Recognition**: Visual communication support
 
-- All patient data is stored locally during the session
-- Use HTTPS in production environments
-- Secure your `.env` file and never commit it to version control
-- Regularly update dependencies for security patches
+### Real-Time Monitoring
+- Live patient status updates
+- Instant notification system
+- Activity logging and tracking
+- Emergency alert system
 
-## Support
+## 🤝 Contributing
 
-For technical support or questions:
-- Check the console panel for real-time system status
-- Review error messages in the browser console
-- Ensure all dependencies are properly installed
-- Verify camera and microphone permissions
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
 
-## License
+## 📝 License
 
-This project is for educational and healthcare purposes. Please ensure compliance with healthcare regulations (HIPAA, etc.) when deploying in production environments.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 👨‍💻 Author
+
+**Rahul Pharande**
+- GitHub: [@pharande1028](https://github.com/pharande1028)
+- Email: rahulspharande28@gmail.com
+
+## 🙏 Acknowledgments
+
+- Flask community for the excellent web framework
+- SQLAlchemy for robust database management
+- Healthcare professionals who inspired this project
+
+## 📞 Support
+
+For support, email rahulspharande28@gmail.com or create an issue in the GitHub repository.
+
+---
+
+**BedsideBot** - Enhancing Healthcare Through Technology 🏥✨

@@ -1,110 +1,163 @@
+#!/usr/bin/env python3
 """
-Auto-setup script for BedsideBot with demo data
+Automated BedsideBot Setup with Mailjet
+This script automates everything except Mailjet account creation
 """
-import requests
-import time
-import json
 
-BASE_URL = "http://localhost:5000"
+import os
+import subprocess
+import sys
 
-def register_demo_data():
-    """Register demo hospital, staff, patient, and caregiver"""
+def install_dependencies():
+    """Install required packages"""
+    print("📦 Installing dependencies...")
+    try:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", "-r", "requirements.txt"])
+        print("✅ Dependencies installed successfully!")
+        return True
+    except subprocess.CalledProcessError:
+        print("❌ Failed to install dependencies")
+        return False
+
+def create_env_file():
+    """Create .env file with Mailjet configuration"""
+    print("\n🔧 Creating environment configuration...")
     
-    # 1. Register Hospital
-    hospital_data = {
-        "hospitalName": "Demo General Hospital",
-        "hospitalId": "DGH001",
-        "fullAddress": "123 Healthcare Street",
-        "city": "Mumbai",
-        "state": "Maharashtra", 
-        "zipCode": "400001",
-        "primaryPhone": "+912212345678",
-        "email": "admin@demohospital.com",
-        "adminName": "Dr. Admin",
-        "licenseNumber": "MH001234",
-        "totalBeds": "100",
-        "icuBeds": "20"
-    }
+    # Default configuration with placeholders
+    env_content = """# BedsideBot Configuration
+# Replace the Mailjet credentials with your actual values
+
+# Email Service Type
+EMAIL_SERVICE=mailjet
+
+# Mailjet Configuration (REPLACE WITH YOUR CREDENTIALS)
+MAILJET_API_KEY=your_mailjet_api_key_here
+MAILJET_SECRET_KEY=your_mailjet_secret_key_here
+MAILJET_FROM_EMAIL=noreply@yourdomain.com
+MAILJET_FROM_NAME=BedsideBot Healthcare
+
+# Database Configuration
+DATABASE_URL=sqlite:///bedsidebot.db
+SECRET_KEY=bedsidebot-production-secret-key-change-this
+
+# Server Configuration
+PORT=8080
+FLASK_ENV=development
+"""
     
-    print("Registering hospital...")
-    response = requests.post(f"{BASE_URL}/api/register/hospital", json=hospital_data)
-    print(f"Hospital: {response.json()}")
+    with open('.env', 'w') as f:
+        f.write(env_content)
     
-    # 2. Register Staff
-    staff_data = {
-        "fullName": "Nurse Sarah",
-        "employeeId": "NS001",
-        "role": "Registered Nurse",
-        "department": "General Ward",
-        "shift": "Day Shift",
-        "phoneNumber": "+919876543210",
-        "email": "sarah@demohospital.com",
-        "experience": "5 years",
-        "startDate": "2024-01-01",
-        "employmentStatus": "Full-time",
-        "accessLevel": "Standard",
-        "notifications": True
-    }
+    print("✅ Environment file created (.env)")
+    return True
+
+def setup_database():
+    """Initialize database"""
+    print("\n🗄️ Setting up database...")
+    try:
+        # Import and initialize database
+        from database import init_database
+        from app import app
+        
+        with app.app_context():
+            init_database(app)
+        
+        print("✅ Database initialized successfully!")
+        return True
+    except Exception as e:
+        print(f"❌ Database setup failed: {str(e)}")
+        return False
+
+def create_mailjet_instructions():
+    """Create instructions file for Mailjet setup"""
+    instructions = """
+🚀 NEXT STEPS: Complete Mailjet Setup
+
+1. CREATE MAILJET ACCOUNT:
+   - Go to: https://www.mailjet.com
+   - Sign up for free account
+   - Verify your email
+
+2. GET API CREDENTIALS:
+   - Login to Mailjet dashboard
+   - Go to: Account Settings → API Key Management
+   - Copy your API Key and Secret Key
+
+3. UPDATE .env FILE:
+   - Open the .env file in this directory
+   - Replace these values:
+     * MAILJET_API_KEY=your_actual_api_key
+     * MAILJET_SECRET_KEY=your_actual_secret_key
+     * MAILJET_FROM_EMAIL=your_verified_email@domain.com
+
+4. TEST CONFIGURATION:
+   python quick_mailjet_setup.py
+
+5. START BEDSIDEBOT:
+   python app.py
+
+6. ACCESS SYSTEM:
+   http://localhost:8080
+
+📧 Email Features:
+- Hospitals receive credentials automatically
+- Staff get login details via email
+- Professional HTML email templates
+- 6,000 free emails/month with Mailjet
+
+🔧 Need Help?
+- Check MAILJET_SETUP_GUIDE.md for detailed instructions
+- Run: python setup_email.py for interactive setup
+"""
     
-    print("Registering staff...")
-    response = requests.post(f"{BASE_URL}/api/register/staff", json=staff_data)
-    print(f"Staff: {response.json()}")
+    with open('MAILJET_NEXT_STEPS.txt', 'w') as f:
+        f.write(instructions)
     
-    # 3. Register Patient
-    patient_data = {
-        "fullName": "John Doe",
-        "patientId": "P001",
-        "dateOfBirth": "1980-01-15",
-        "gender": "Male",
-        "bloodType": "O+",
-        "primaryCondition": "Post-surgery recovery",
-        "mobilityLevel": "Limited",
-        "medicalHistory": "Appendectomy",
-        "attendingPhysician": "Dr. Smith",
-        "roomNumber": "101",
-        "bedNumber": "A",
-        "department": "General Ward",
-        "careLevel": "Standard",
-        "assignedNurse": "NS001",
-        "communicationMethods": ["gesture", "voice"],
-        "communicationNotes": "Prefers gesture communication",
-        "admissionDate": "2024-01-10"
-    }
+    print("✅ Instructions created (MAILJET_NEXT_STEPS.txt)")
+
+def main():
+    print("🤖 BedsideBot Automated Setup")
+    print("=" * 40)
     
-    print("Registering patient...")
-    response = requests.post(f"{BASE_URL}/api/register/patient", json=patient_data)
-    print(f"Patient: {response.json()}")
+    # Step 1: Install dependencies
+    if not install_dependencies():
+        return False
     
-    # 4. Register Caregiver (Your details)
-    caregiver_data = {
-        "fullName": "Rahul Pharande",
-        "caregiverId": "CG001",
-        "relationship": "Family Member",
-        "primaryPhone": "+919604226339",
-        "email": "rahulspharande28@gmail.com",
-        "accessLevel": "Full",
-        "notifications": True,
-        "contactMethod": "both",
-        "decisionMaking": "Authorized",
-        "availability": "24/7"
-    }
+    # Step 2: Create environment file
+    if not create_env_file():
+        return False
     
-    print("Registering caregiver...")
-    response = requests.post(f"{BASE_URL}/api/register/caregiver", json=caregiver_data)
-    print(f"Caregiver: {response.json()}")
+    # Step 3: Setup database
+    if not setup_database():
+        return False
     
-    print("\n✅ Demo data setup complete!")
-    print(f"🌐 Access the system at: {BASE_URL}")
-    print(f"🧪 Test notifications at: {BASE_URL}/test_notifications")
+    # Step 4: Create instructions
+    create_mailjet_instructions()
+    
+    print("\n🎉 Automated setup complete!")
+    print("\n📋 What's been done:")
+    print("✅ Dependencies installed")
+    print("✅ Environment file created")
+    print("✅ Database initialized")
+    print("✅ Instructions file created")
+    
+    print("\n🔄 What you need to do:")
+    print("1. Get Mailjet API credentials (see MAILJET_NEXT_STEPS.txt)")
+    print("2. Update .env file with your credentials")
+    print("3. Run: python app.py")
+    
+    print("\n📖 Read MAILJET_NEXT_STEPS.txt for detailed instructions")
+    
+    return True
 
 if __name__ == "__main__":
-    print("Setting up BedsideBot with demo data...")
-    print("Make sure the server is running first!")
-    
     try:
-        # Wait a moment for server to be ready
-        time.sleep(2)
-        register_demo_data()
+        success = main()
+        if success:
+            print("\n🚀 Ready to configure Mailjet and start BedsideBot!")
+        else:
+            print("\n❌ Setup failed. Check error messages above.")
+    except KeyboardInterrupt:
+        print("\n\n⏹️ Setup cancelled by user")
     except Exception as e:
-        print(f"❌ Setup failed: {e}")
-        print("Make sure the server is running: python app.py")
+        print(f"\n❌ Unexpected error: {str(e)}")

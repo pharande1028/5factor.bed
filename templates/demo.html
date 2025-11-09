@@ -65,9 +65,9 @@
         .video-controls {
             margin-top: 1.5rem;
             display: flex;
+            flex-direction: column;
             gap: 1rem;
-            justify-content: center;
-            flex-wrap: wrap;
+            align-items: center;
         }
 
         .btn {
@@ -173,11 +173,11 @@
         </div>
         
         <div class="video-controls">
-            <button class="btn btn-outline" onclick="switchVideo(1)">📹 Demo Video 1</button>
-            <button class="btn btn-outline" onclick="switchVideo(2)">🎥 Demo Video 2</button>
+            <button class="btn btn-outline" onclick="switchVideo(1)">1. 📹 BedsideBot Verse</button>
+            <button class="btn btn-outline" onclick="switchVideo(2)">2. 🎥 Working and Registration of BedsideBot</button>
         </div>
 
-        <div class="video-controls">
+        <div class="video-controls" style="flex-direction: row; justify-content: center;">
             <a href="/" class="btn btn-outline">
                 ← Back to Home
             </a>

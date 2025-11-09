@@ -11,6 +11,7 @@ class Hospital(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     hospital_name = db.Column(db.String(200), nullable=False)
     hospital_id = db.Column(db.String(50), unique=True, nullable=False)
+    hospital_passkey = db.Column(db.String(100), nullable=False)  # Generated passkey for ICU access
     address = db.Column(db.Text)
     phone = db.Column(db.String(20))
     email = db.Column(db.String(100))
@@ -25,6 +26,7 @@ class Hospital(db.Model):
             'id': self.id,
             'hospital_name': self.hospital_name,
             'hospital_id': self.hospital_id,
+            'hospital_passkey': self.hospital_passkey,
             'address': self.address,
             'phone': self.phone,
             'email': self.email,
@@ -41,6 +43,7 @@ class Staff(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     staff_id = db.Column(db.String(50), unique=True, nullable=False)
+    hospital_id = db.Column(db.String(50), nullable=False)  # Link to hospital
     full_name = db.Column(db.String(100), nullable=False)
     role = db.Column(db.String(50), nullable=False)  # nurse, doctor, admin
     department = db.Column(db.String(100))
@@ -57,6 +60,7 @@ class Staff(db.Model):
         return {
             'id': self.id,
             'staff_id': self.staff_id,
+            'hospital_id': self.hospital_id,
             'full_name': self.full_name,
             'role': self.role,
             'department': self.department,
@@ -75,6 +79,7 @@ class Patient(db.Model):
     
     id = db.Column(db.Integer, primary_key=True)
     patient_id = db.Column(db.String(50), unique=True, nullable=False)
+    hospital_id = db.Column(db.String(50), nullable=False)  # Link to hospital
     full_name = db.Column(db.String(100), nullable=False)
     date_of_birth = db.Column(db.Date)
     gender = db.Column(db.String(20))
@@ -116,6 +121,7 @@ class Patient(db.Model):
         return {
             'id': self.id,
             'patient_id': self.patient_id,
+            'hospital_id': self.hospital_id,
             'full_name': self.full_name,
             'date_of_birth': self.date_of_birth.isoformat() if self.date_of_birth else None,
             'gender': self.gender,
@@ -262,6 +268,34 @@ class Caregiver(db.Model):
             'is_active': self.is_active
         }
 
+# ICU Dashboard Sessions Table
+class ICUSession(db.Model):
+    __tablename__ = 'icu_sessions'
+    
+    id = db.Column(db.Integer, primary_key=True)
+    session_id = db.Column(db.String(100), unique=True, nullable=False)
+    hospital_id = db.Column(db.String(50), nullable=False)
+    nurse_id = db.Column(db.String(50), nullable=False)
+    room_number = db.Column(db.String(20), nullable=False)
+    login_time = db.Column(db.DateTime, default=datetime.utcnow)
+    last_activity = db.Column(db.DateTime, default=datetime.utcnow)
+    is_active = db.Column(db.Boolean, default=True)
+    ip_address = db.Column(db.String(45))
+    user_agent = db.Column(db.Text)
+    
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'session_id': self.session_id,
+            'hospital_id': self.hospital_id,
+            'nurse_id': self.nurse_id,
+            'room_number': self.room_number,
+            'login_time': self.login_time.isoformat(),
+            'last_activity': self.last_activity.isoformat(),
+            'is_active': self.is_active,
+            'ip_address': self.ip_address
+        }
+
 # System Analytics Table
 class SystemAnalytics(db.Model):
     __tablename__ = 'system_analytics'
@@ -312,6 +346,15 @@ class SystemAnalytics(db.Model):
             'created_at': self.created_at.isoformat()
         }
 
+def generate_hospital_passkey(hospital_id):
+    """Generate a unique passkey for hospital ICU access"""
+    import random
+    import string
+    
+    # Generate passkey: HospitalID + 3 random digits
+    random_suffix = ''.join(random.choices(string.digits, k=3))
+    return f"{hospital_id}{random_suffix}"
+
 def init_database(app):
     """Initialize database with app context"""
     db.init_app(app)
@@ -323,21 +366,32 @@ def init_database(app):
         # Create default admin user if not exists
         admin_staff = Staff.query.filter_by(staff_id='ADMIN001').first()
         if not admin_staff:
-            from security import security
-            admin_staff = Staff(
-                staff_id='ADMIN001',
-                full_name='System Administrator',
-                role='admin',
-                department='IT',
-                email='admin@bedsidebot.com',
-                password_hash=security.hash_password('admin123'),
-                is_active=True
-            )
-            db.session.add(admin_staff)
-            db.session.commit()
-            print("[INFO] Default admin user created: ADMIN001 / admin123")
+            try:
+                from security import security
+                admin_staff = Staff(
+                    staff_id='ADMIN001',
+                    hospital_id='DEFAULT',
+                    full_name='System Administrator',
+                    role='admin',
+                    department='IT',
+                    email='admin@bedsidebot.com',
+                    password_hash=security.hash_password('admin123'),
+                    is_active=True
+                )
+                db.session.add(admin_staff)
+                db.session.commit()
+                print("[INFO] Default admin user created: ADMIN001 / admin123")
+            except ImportError:
+                print("[WARNING] Security module not available, skipping admin user creation")
         
         print("[INFO] Database initialized successfully")
+        
+        # Update existing hospitals to have passkeys if they don't
+        hospitals_without_passkey = Hospital.query.filter_by(hospital_passkey=None).all()
+        for hospital in hospitals_without_passkey:
+            hospital.hospital_passkey = generate_hospital_passkey(hospital.hospital_id)
+            db.session.commit()
+            print(f"[INFO] Generated passkey for hospital {hospital.hospital_id}: {hospital.hospital_passkey}")
 
 def get_patient_request_patterns(patient_id, days=7):
     """Analyze patient request patterns for insights"""
@@ -384,3 +438,47 @@ def get_patient_request_patterns(patient_id, days=7):
             patterns['response_times'].append(response_time)
     
     return patterns
+
+def create_icu_session(hospital_id, nurse_id, room_number, ip_address=None, user_agent=None):
+    """Create a new ICU dashboard session"""
+    import uuid
+    
+    session_id = str(uuid.uuid4())
+    
+    # Deactivate any existing sessions for this nurse
+    ICUSession.query.filter_by(nurse_id=nurse_id, is_active=True).update({'is_active': False})
+    
+    # Create new session
+    new_session = ICUSession(
+        session_id=session_id,
+        hospital_id=hospital_id,
+        nurse_id=nurse_id,
+        room_number=room_number,
+        ip_address=ip_address,
+        user_agent=user_agent
+    )
+    
+    db.session.add(new_session)
+    db.session.commit()
+    
+    return session_id
+
+def validate_icu_session(session_id):
+    """Validate ICU dashboard session"""
+    from datetime import timedelta
+    
+    session = ICUSession.query.filter_by(session_id=session_id, is_active=True).first()
+    if not session:
+        return None
+    
+    # Check if session is expired (24 hours)
+    if datetime.utcnow() - session.last_activity > timedelta(hours=24):
+        session.is_active = False
+        db.session.commit()
+        return None
+    
+    # Update last activity
+    session.last_activity = datetime.utcnow()
+    db.session.commit()
+    
+    return session
