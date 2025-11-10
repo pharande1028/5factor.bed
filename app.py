@@ -10,6 +10,10 @@ from dotenv import load_dotenv
 from database import db, init_database, Hospital, Staff, Patient, PatientRequest, MonitoringSession, Caregiver, SystemAnalytics, ICUSession, get_patient_request_patterns, generate_hospital_passkey, create_icu_session, validate_icu_session
 from analytics_routes import analytics_bp
 from instant_notifications import notify_caregivers_instant as notify_caregivers
+from dynamic_messaging import notify_caregivers_dynamic
+from sms_messaging import send_patient_sms_alert
+from unlimited_sms import notify_all_caregivers
+# from instant_sms import send_instant_sms
 from email_service import email_service
 
 load_dotenv()
@@ -144,6 +148,26 @@ def analytics_dashboard():
 @app.route('/test_notifications')
 def test_notifications():
     return render_template('test_notifications.html')
+
+@app.route('/sms_test')
+def sms_test():
+    return render_template('sms_test.html')
+
+@app.route('/api/get_caregivers')
+def get_caregivers():
+    try:
+        caregivers = Caregiver.query.filter_by(is_active=True).all()
+        caregivers_data = []
+        for caregiver in caregivers:
+            caregivers_data.append({
+                'fullName': caregiver.full_name,
+                'primaryPhone': caregiver.primary_phone,
+                'email': caregiver.email,
+                'contactMethod': caregiver.contact_method
+            })
+        return jsonify({'caregivers': caregivers_data})
+    except Exception as e:
+        return jsonify({'caregivers': [], 'error': str(e)})
 
 @app.route('/send_auth')
 def send_auth_page():
@@ -440,6 +464,9 @@ def register_patient():
 @app.route('/api/register/caregiver', methods=['POST'])
 def register_caregiver():
     data = request.json
+    print(f"[DEBUG] Caregiver registration data: {data}")
+    
+    # Core required fields only
     required_fields = ['fullName', 'relationship', 'primaryPhone', 'email', 'contactMethod']
     
     for field in required_fields:
@@ -469,32 +496,50 @@ def register_caregiver():
             }
             registration_data['hospital'] = hospital_data
         
+        # Generate unique caregiver ID
+        existing_count = Caregiver.query.count()
+        caregiver_id = f"CG{existing_count + 1:03d}"
+        
+        # Ensure uniqueness
+        while Caregiver.query.filter_by(caregiver_id=caregiver_id).first():
+            existing_count += 1
+            caregiver_id = f"CG{existing_count + 1:03d}"
+        
         new_caregiver = Caregiver(
-            caregiver_id=f"CG{len(registration_data.get('caregivers', [])) + 1:03d}",
+            caregiver_id=caregiver_id,
             full_name=data.get('fullName'),
             relationship=data.get('relationship'),
             primary_phone=data.get('primaryPhone'),
             email=data.get('email'),
-            access_level='basic',
-            contact_method=data.get('contactMethod')
+            access_level=data.get('accessLevel', 'notifications'),
+            contact_method=data.get('contactMethod'),
+            notifications_enabled=True,
+            decision_making=data.get('decisionMaking', 'no'),
+            availability=data.get('availability', '24-7')
         )
         
         db.session.add(new_caregiver)
         db.session.commit()
         
-        registration_data['caregivers'].append(data)
+        # Store caregiver data with generated ID
+        caregiver_data = data.copy()
+        caregiver_data['caregiverId'] = caregiver_id
+        registration_data['caregivers'].append(caregiver_data)
         
-        email_sent = email_service.send_caregiver_registration(data, hospital_data.get('hospitalName'))
+        email_sent = email_service.send_caregiver_registration(caregiver_data, hospital_data.get('hospitalName'))
         email_status = "Registration report sent to hospital email" if email_sent else "Email sending failed"
         
         return jsonify({
             "status": "success", 
-            "message": "Caregiver registered successfully",
+            "message": f"Caregiver registered successfully with ID: {caregiver_id}",
+            "caregiverId": caregiver_id,
             "emailStatus": email_status
         })
         
     except Exception as e:
         db.session.rollback()
+        print(f"[ERROR] Caregiver registration failed: {str(e)}")
+        print(f"[ERROR] Data received: {data}")
         return jsonify({"status": "error", "message": f"Registration failed: {str(e)}"}), 500
 
 @app.route('/api/modules/complete', methods=['POST'])
@@ -753,12 +798,18 @@ def set_button():
                 'timestamp': datetime.now().isoformat()
             }
             
-            # Notify caregivers with actual patient name
+            # Send UNLIMITED SMS to all registered caregiver phone numbers
             try:
-                patient_name = current_patient.full_name if current_patient else 'Unknown Patient'
-                notify_caregivers(button, patient_name)
-            except:
-                pass
+                patient_id = current_patient.patient_id if current_patient else 'Unknown'
+                # Unlimited SMS using multiple methods
+                notify_all_caregivers(patient_id, button)
+            except Exception as e:
+                print(f"[ERROR] SMS notification failed: {str(e)}")
+                # Fallback to single SMS
+                try:
+                    send_patient_sms_alert(patient_id, button)
+                except:
+                    pass
             
             return jsonify({'status': 'success', 'button': button})
         else:
@@ -970,6 +1021,174 @@ def remove_patient():
         db.session.rollback()
         print(f"[ERROR] Failed to remove patient: {str(e)}")
         return jsonify({"status": "error", "message": f"Failed to remove patient: {str(e)}"}), 500
+
+@app.route('/api/test_sms', methods=['POST'])
+def test_sms():
+    """Test SMS functionality"""
+    try:
+        data = request.json
+        phone = data.get('phone', '+919604226339')
+        message = data.get('message', 'Test SMS from BedsideBot - System working!')
+        
+        # Direct SMS test using email-to-SMS
+        import smtplib
+        from email.mime.text import MIMEText
+        
+        try:
+            # Clean phone number
+            clean_phone = phone.replace('+', '').replace('-', '').replace(' ', '')
+            
+            # Try Indian carriers
+            gateways = ['@airtelap.com', '@jiomsg.com', '@vimsg.com']
+            
+            for gateway in gateways:
+                try:
+                    to_email = clean_phone + gateway
+                    
+                    msg = MIMEText(message[:160])
+                    msg['From'] = 'rahulspharande28@gmail.com'
+                    msg['To'] = to_email
+                    msg['Subject'] = ''
+                    
+                    server = smtplib.SMTP('smtp.gmail.com', 587)
+                    server.starttls()
+                    server.login('rahulspharande28@gmail.com', 'cmol wjnx hugt rwyx')
+                    server.send_message(msg)
+                    server.quit()
+                    
+                    return jsonify({
+                        "status": "success",
+                        "message": f"Email sent to {phone} via {gateway} (may take 1-5 minutes to receive)"
+                    })
+                except Exception as e:
+                    print(f"Gateway {gateway} failed: {str(e)}")
+                    continue
+            
+            # Try free SMS API as backup
+            try:
+                import requests
+                api_url = "https://www.fast2sms.com/dev/bulkV2"
+                payload = {
+                    "authorization": "demo",
+                    "sender_id": "FSTSMS", 
+                    "message": message[:160],
+                    "language": "english",
+                    "route": "q",
+                    "numbers": clean_phone
+                }
+                response = requests.post(api_url, data=payload, timeout=10)
+                if response.status_code == 200:
+                    return jsonify({
+                        "status": "success",
+                        "message": f"SMS sent to {phone} via Fast2SMS API"
+                    })
+            except:
+                pass
+            
+            # Generate WhatsApp link as backup
+            whatsapp_url = f"https://wa.me/{clean_phone}?text={message.replace(' ', '%20')}"
+            return jsonify({
+                "status": "success",
+                "message": f"WhatsApp link for instant delivery: {whatsapp_url}",
+                "whatsapp_url": whatsapp_url
+            })
+            
+        except Exception as e:
+            return jsonify({
+                "status": "error",
+                "message": f"SMS sending failed: {str(e)}"
+            }), 500
+            
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": f"SMS test failed: {str(e)}"
+        }), 500
+
+@app.route('/api/get_latest_request')
+def get_latest_request():
+    """Get latest patient request for ICU dashboard notifications"""
+    global latest_request
+    try:
+        if latest_request:
+            # Get patient info for the request
+            patients = Patient.query.all()
+            current_patient = patients[0] if patients else None
+            
+            if current_patient:
+                request_data = {
+                    'request': {
+                        'patientName': current_patient.full_name,
+                        'bedNumber': current_patient.bed_number,
+                        'roomNumber': current_patient.room_number,
+                        'requestType': latest_request['type'],
+                        'message': latest_request['message'],
+                        'timestamp': latest_request['timestamp']
+                    }
+                }
+                # Clear the request after sending
+                latest_request = None
+                return jsonify(request_data)
+        
+        return jsonify({'request': None})
+    except Exception as e:
+        return jsonify({'request': None, 'error': str(e)})
+
+@app.route('/api/simulate_request', methods=['POST'])
+def simulate_request():
+    """Simulate a patient request for testing"""
+    try:
+        data = request.json
+        request_type = data.get('requestType', 5)  # Default to emergency
+        
+        # Get a patient for testing
+        patients = Patient.query.all()
+        if not patients:
+            return jsonify({"status": "error", "message": "No patients registered"}), 400
+        
+        patient = patients[0]
+        
+        # Create patient request in database
+        patient_request = PatientRequest(
+            patient_id=patient.patient_id,
+            request_type=request_type,
+            request_method='manual_test',
+            request_message=f"Test request from {patient.full_name}",
+            room_number=patient.room_number,
+            urgency_level='critical' if request_type == 5 else 'normal'
+        )
+        
+        try:
+            db.session.add(patient_request)
+            db.session.commit()
+        except:
+            pass
+        
+        # Set global latest_request for ICU dashboard
+        global latest_request
+        latest_request = {
+            'type': request_type,
+            'message': f"Patient {patient.full_name} needs assistance",
+            'timestamp': datetime.now().isoformat()
+        }
+        
+        # Send SMS notifications
+        try:
+            notify_all_caregivers(patient.patient_id, request_type)
+        except Exception as e:
+            print(f"SMS notification failed: {str(e)}")
+        
+        return jsonify({
+            "status": "success",
+            "message": f"Request simulated for {patient.full_name}",
+            "requestType": request_type
+        })
+        
+    except Exception as e:
+        return jsonify({
+            "status": "error",
+            "message": f"Simulation failed: {str(e)}"
+        }), 500
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=8080, debug=True)

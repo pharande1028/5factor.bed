@@ -135,6 +135,32 @@ def send_instant_email(to_email, subject, message):
     
     return False
 
+def send_telegram_message(chat_id, message):
+    """Send free Telegram message"""
+    try:
+        bot_token = "YOUR_BOT_TOKEN_HERE"  # Get from @BotFather
+        url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+        
+        data = {
+            'chat_id': chat_id,
+            'text': message,
+            'parse_mode': 'HTML'
+        }
+        
+        response = requests.post(url, data=data, timeout=10)
+        result = response.json()
+        
+        if result.get('ok'):
+            print(f"✅ Telegram sent to {chat_id}")
+            return True
+        else:
+            print(f"❌ Telegram error: {result.get('description')}")
+            return False
+            
+    except Exception as e:
+        print(f"❌ Telegram failed: {str(e)}")
+        return False
+
 def notify_caregivers_instant(caregivers, patient_name, request_type, patient_room, patient_bed):
     """
     Instant notification system
@@ -183,15 +209,31 @@ This is an automated alert from BedsideBot Healthcare System.
         print(f"\nNotifying: {caregiver_name}")
         print(f"Phone: {caregiver_phone} | Email: {caregiver_email}")
         
-        # Send SMS
+        # Send Telegram (FREE - Best option)
+        telegram_id = get_telegram_chat_id(caregiver_phone)
+        if telegram_id:
+            telegram_msg = f"🚨 <b>BedsideBot Alert</b>\n\n👤 <b>Patient:</b> {patient_name}\n🏠 <b>Room:</b> {patient_room}\n🛏️ <b>Bed:</b> {patient_bed}\n📋 <b>Request:</b> {request_name}\n⏰ <b>Time:</b> {current_time.strftime('%H:%M')}"
+            if send_telegram_message(telegram_id, telegram_msg):
+                notifications_sent += 1
+        
+        # Send SMS (Backup)
         if contact_method in ['sms', 'both'] and caregiver_phone:
             if send_instant_sms(caregiver_phone, sms_message):
                 notifications_sent += 1
         
-        # Send Email
+        # Send Email (Backup)
         if contact_method in ['email', 'both'] and caregiver_email:
             if send_instant_email(caregiver_email, email_subject, email_message):
                 notifications_sent += 1
     
     print(f"\nNotifications sent: {notifications_sent}")
     return notifications_sent > 0
+
+def get_telegram_chat_id(phone_number):
+    """Map phone number to Telegram chat ID"""
+    # Map your phone numbers to Telegram chat IDs
+    phone_to_telegram = {
+        '+919604226339': 'YOUR_TELEGRAM_CHAT_ID',  # Replace with your actual chat ID
+        # Add more mappings as needed
+    }
+    return phone_to_telegram.get(phone_number)

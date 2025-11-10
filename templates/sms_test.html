@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SMS Test - BedsideBot</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .btn { background: #4F7FFF; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 SMS Test for BedsideBot</h1>
+        
+        <div>
+            <h3>Test SMS to Your Phone</h3>
+            <input type="tel" id="phoneInput" placeholder="+919604226339" value="+919604226339">
+            <button class="btn" onclick="testSMS()">Send Test SMS</button>
+            <button class="btn" onclick="testDirectSMS()" style="background: #10b981; margin-left: 10px;">Direct SMS Test</button>
+        </div>
+        
+        <div>
+            <h3>Check Registered Caregivers</h3>
+            <button class="btn" onclick="checkCaregivers()">Check Caregivers</button>
+        </div>
+        
+        <div>
+            <h3>Simulate Patient Request</h3>
+            <select id="requestType">
+                <option value="1">Call Nurse</option>
+                <option value="2">Water</option>
+                <option value="3">Food</option>
+                <option value="4">Bathroom</option>
+                <option value="5" selected>Emergency</option>
+            </select>
+            <button class="btn" onclick="simulateRequest()">Simulate Request</button>
+        </div>
+        
+        <div>
+            <h3>Test ICU Dashboard Notifications</h3>
+            <button class="btn" onclick="testICUNotification()">Test ICU Dashboard Alert</button>
+            <p style="font-size: 0.875rem; color: #666;">This will show a notification on the ICU Dashboard if it's open</p>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function testSMS() {
+            const phone = document.getElementById('phoneInput').value;
+            const result = document.getElementById('result');
+            
+            try {
+                const response = await fetch('/api/test_sms', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone: phone })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    result.innerHTML = `<div class="result success">✅ ${data.message}</div>`;
+                } else {
+                    result.innerHTML = `<div class="result error">❌ ${data.message}</div>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="result error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function checkCaregivers() {
+            const result = document.getElementById('result');
+            
+            try {
+                const response = await fetch('/api/get_caregivers');
+                const data = await response.json();
+                
+                if (data.caregivers && data.caregivers.length > 0) {
+                    let html = '<div class="result success"><h4>Registered Caregivers:</h4><ul>';
+                    data.caregivers.forEach(c => {
+                        html += `<li>${c.fullName} - ${c.primaryPhone}</li>`;
+                    });
+                    html += '</ul></div>';
+                    result.innerHTML = html;
+                } else {
+                    result.innerHTML = '<div class="result error">❌ No caregivers registered yet</div>';
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="result error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function simulateRequest() {
+            const result = document.getElementById('result');
+            const requestType = document.getElementById('requestType').value;
+            
+            try {
+                const response = await fetch('/set_button', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ button: parseInt(requestType) })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    result.innerHTML = '<div class="result success">✅ Patient request sent! Check your phone for SMS and ICU Dashboard for notification.</div>';
+                } else {
+                    result.innerHTML = `<div class="result error">❌ ${data.message}</div>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="result error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testICUNotification() {
+            const result = document.getElementById('result');
+            const requestType = document.getElementById('requestType').value;
+            
+            try {
+                const response = await fetch('/api/simulate_request', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ requestType: parseInt(requestType) })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    result.innerHTML = '<div class="result success">✅ ICU Dashboard notification sent! Open ICU Dashboard to see the alert.</div>';
+                } else {
+                    result.innerHTML = `<div class="result error">❌ ${data.message}</div>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="result error">❌ Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testDirectSMS() {
+            const phone = document.getElementById('phoneInput').value;
+            const result = document.getElementById('result');
+            
+            try {
+                const response = await fetch('/api/test_sms', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        phone: phone,
+                        message: 'Direct SMS test from BedsideBot! If you receive this, SMS is working.' 
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    result.innerHTML = `<div class="result success">✅ ${data.message}</div>`;
+                } else {
+                    result.innerHTML = `<div class="result error">❌ ${data.message}</div>`;
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="result error">❌ Error: ${error.message}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

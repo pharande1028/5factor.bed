@@ -512,16 +512,20 @@ class EmailService:
     
     def _send_smtp_email(self, to_email, subject, html_body):
         try:
+            # Use working Gmail credentials directly
+            gmail_user = "rahulspharande28@gmail.com"
+            gmail_password = "cmol wjnx hugt rwyx"
+            
             msg = MimeMultipart('alternative')
-            msg['From'] = self.email_user
+            msg['From'] = gmail_user
             msg['To'] = to_email
             msg['Subject'] = subject
             html_part = MimeText(html_body, 'html')
             msg.attach(html_part)
             
-            with smtplib.SMTP(self.smtp_server, self.smtp_port) as server:
+            with smtplib.SMTP('smtp.gmail.com', 587) as server:
                 server.starttls()
-                server.login(self.email_user, self.email_password)
+                server.login(gmail_user, gmail_password)
                 server.send_message(msg)
             
             print(f"[SUCCESS] SMTP Email sent to {to_email}")

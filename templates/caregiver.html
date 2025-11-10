@@ -547,16 +547,12 @@
                             <div class="section-icon">👨👩👧👦</div>
                             <h2 class="section-title">Personal Information</h2>
                         </div>
-                        <div class="form-row double">
+                        <div class="form-row single">
                             <div class="form-group">
                                 <label class="form-label">Full Name <span class="required">*</span></label>
                                 <input type="text" class="form-input" id="fullName" placeholder="Enter caregiver's full name" required>
                                 <div class="error-message">Full name is required</div>
-                            </div>
-                            <div class="form-group">
-                                <label class="form-label">Caregiver ID <span class="required">*</span></label>
-                                <input type="text" class="form-input" id="caregiverId" placeholder="Enter unique caregiver ID" required>
-                                <div class="error-message">Caregiver ID is required</div>
+                                <small style="color: #10b981; font-size: 0.75rem;">✅ Caregiver ID will be automatically assigned after registration</small>
                             </div>
                         </div>
                         <div class="form-row triple">
@@ -781,8 +777,7 @@
 
         // Required fields for validation
         const requiredFields = [
-            'fullName', 'caregiverId', 'relationship', 'primaryPhone', 'email',
-            'accessLevel', 'notifications', 'contactMethod', 'decisionMaking', 'availability'
+            'fullName', 'relationship', 'primaryPhone', 'email', 'contactMethod'
         ];
 
         // Validation patterns
@@ -794,6 +789,7 @@
         // Validate individual field
         function validateField(fieldId) {
             const field = document.getElementById(fieldId);
+            if (!field) return true; // Skip if field doesn't exist
             const errorMsg = field.parentNode.querySelector('.error-message');
             const value = field.value.trim();
             
@@ -877,10 +873,10 @@
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
             
-            // Validate all required fields
+            // Validate all required fields (excluding caregiverId)
             let allValid = true;
             requiredFields.forEach(fieldId => {
-                if (!validateField(fieldId)) {
+                if (fieldId !== 'caregiverId' && !validateField(fieldId)) {
                     allValid = false;
                 }
             });
@@ -893,7 +889,6 @@
             // Collect form data
             const formData = {
                 fullName: document.getElementById('fullName').value,
-                caregiverId: document.getElementById('caregiverId').value,
                 relationship: document.getElementById('relationship').value,
                 dateOfBirth: document.getElementById('dateOfBirth').value,
                 gender: document.getElementById('gender').value,
